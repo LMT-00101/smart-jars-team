@@ -1,0 +1,6 @@
+# Copy to android/key.properties (ignored by git) and fill in. Never commit the real file or the keystore.
+# storeFile: absolute path of the keystore created with keytool (keep it outside the repository).
+storeFile=C:/Users/<you>/smartjars-release.jks
+storePassword=<keystore password>
+keyAlias=smartjars
+keyPassword=<key password>
