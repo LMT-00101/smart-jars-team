@@ -1,0 +1,896 @@
+{
+  "info": {
+    "name": "Smart Jars API",
+    "description": "REST API của Smart Jars. Đăng ký: Auth/Request OTP → Auth/Verify OTP (dùng demoCode) → tạo tài khoản Firebase với email nội bộ `<SĐT>@smartjars.example.com` → Users/Create profile. Đặt biến `idToken` bằng Firebase ID token (lấy từ app hoặc Firebase Auth REST signInWithPassword với email nội bộ). Tiền là số nguyên đồng. Nạp tiền: \"Linked banks/Link a bank\" (lưu `linkedBankId`) → \"Top-ups & withdrawals/Top up wallet\" (ngân hàng giả lập trễ 1–2 giây; trên 50.000.000 đ → giao dịch failed). Chạy \"Jars/List my jars\" để lưu `jarId`, `jarId2`; \"Transactions/History of a month\" lưu `txId`.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://smart-jars-api-onrender-com.onrender.com"
+    },
+    {
+      "key": "idToken",
+      "value": ""
+    },
+    {
+      "key": "accountNo",
+      "value": "0912345678"
+    },
+    {
+      "key": "otpCode",
+      "value": ""
+    },
+    {
+      "key": "jarId",
+      "value": ""
+    },
+    {
+      "key": "jarId2",
+      "value": ""
+    },
+    {
+      "key": "linkedBankId",
+      "value": ""
+    },
+    {
+      "key": "txId",
+      "value": ""
+    },
+    {
+      "key": "recipientAccountNo",
+      "value": ""
+    },
+    {
+      "key": "notificationId",
+      "value": ""
+    },
+    {
+      "key": "receiptImageBase64",
+      "value": ""
+    },
+    {
+      "key": "receiptId",
+      "value": ""
+    },
+    {
+      "key": "resetCode",
+      "value": ""
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{idToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "System",
+      "item": [
+        {
+          "name": "Health",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/health"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Auth (OTP, no token)",
+      "item": [
+        {
+          "name": "Request OTP",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (body.demoCode) pm.collectionVariables.set('otpCode', body.demoCode);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"{{accountNo}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/otp/request"
+          }
+        },
+        {
+          "name": "Verify OTP",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"{{accountNo}}\",\n  \"code\": \"{{otpCode}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/otp/verify"
+          }
+        },
+        {
+          "name": "Forgot password: request code",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (body.demoCode) pm.collectionVariables.set('resetCode', body.demoCode);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"{{accountNo}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/forgot-password/request"
+          }
+        },
+        {
+          "name": "Forgot password: reset",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"{{accountNo}}\",\n  \"otp\": \"{{resetCode}}\",\n  \"newPassword\": \"matkhaumoi9\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/forgot-password/reset"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Users",
+      "item": [
+        {
+          "name": "Create profile (POST /users)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"displayName\": \"Nguyễn Văn A\",\n  \"phone\": \"{{accountNo}}\",\n  \"email\": \"a@gmail.com\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/users"
+          }
+        },
+        {
+          "name": "Get my profile",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/users/me"
+          }
+        },
+        {
+          "name": "Update my profile",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"displayName\": \"Trần Thị B\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/users/me"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Accounts",
+      "item": [
+        {
+          "name": "Look up account",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/accounts/{{accountNo}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Jars",
+      "item": [
+        {
+          "name": "List my jars",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jars = pm.response.json();",
+                  "if (Array.isArray(jars) && jars.length >= 2) {",
+                  "  pm.collectionVariables.set('jarId', jars[0].id);",
+                  "  pm.collectionVariables.set('jarId2', jars[1].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/jars"
+          }
+        },
+        {
+          "name": "Create jar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) pm.collectionVariables.set('jarId2', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Quà tặng\",\n  \"icon\": \"gift\",\n  \"color\": \"#FF8800\",\n  \"isSavings\": false\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/jars"
+          }
+        },
+        {
+          "name": "Update jar",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Quà Tết\",\n  \"color\": \"#C62828\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/jars/{{jarId2}}"
+          }
+        },
+        {
+          "name": "Delete jar (must be empty)",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/v1/jars/{{jarId2}}"
+          }
+        },
+        {
+          "name": "Transfer wallet → jar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"from\": {\n    \"kind\": \"wallet\"\n  },\n  \"to\": {\n    \"kind\": \"jar\",\n    \"id\": \"{{jarId}}\"\n  },\n  \"amount\": 200000,\n  \"note\": \"Chia tiền vào hũ\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/jars/transfers"
+          }
+        },
+        {
+          "name": "Transfer jar → jar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"from\": {\n    \"kind\": \"jar\",\n    \"id\": \"{{jarId}}\"\n  },\n  \"to\": {\n    \"kind\": \"jar\",\n    \"id\": \"{{jarId2}}\"\n  },\n  \"amount\": 50000\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/jars/transfers"
+          }
+        },
+        {
+          "name": "Transfer jar → wallet",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"from\": {\n    \"kind\": \"jar\",\n    \"id\": \"{{jarId}}\"\n  },\n  \"to\": {\n    \"kind\": \"wallet\"\n  },\n  \"amount\": 10000\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/jars/transfers"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Expenses",
+      "item": [
+        {
+          "name": "Record expense",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jarId\": \"{{jarId}}\",\n  \"amount\": 45000,\n  \"category\": \"food\",\n  \"note\": \"Phở bò\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/expenses"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Linked banks",
+      "item": [
+        {
+          "name": "Link a bank",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) pm.collectionVariables.set('linkedBankId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bankBin\": \"970436\",\n  \"bankShortName\": \"Vietcombank\",\n  \"logo\": \"https://api.vietqr.io/img/VCB.png\",\n  \"accountNumber\": \"0123456789\",\n  \"holderName\": \"Nguyen Van A\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/linked-banks"
+          }
+        },
+        {
+          "name": "List my linked banks",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const banks = pm.response.json();",
+                  "if (Array.isArray(banks) && banks.length > 0) pm.collectionVariables.set('linkedBankId', banks[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/linked-banks"
+          }
+        },
+        {
+          "name": "Unlink a bank",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/v1/linked-banks/{{linkedBankId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Top-ups & withdrawals",
+      "item": [
+        {
+          "name": "Top up wallet",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"linkedBankId\": \"{{linkedBankId}}\",\n  \"to\": { \"kind\": \"wallet\" },\n  \"amount\": 1000000\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/topups"
+          }
+        },
+        {
+          "name": "Top up jar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"linkedBankId\": \"{{linkedBankId}}\",\n  \"to\": { \"kind\": \"jar\", \"id\": \"{{jarId}}\" },\n  \"amount\": 200000\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/topups"
+          }
+        },
+        {
+          "name": "Top up above limit (60.000.000 → failed)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"linkedBankId\": \"{{linkedBankId}}\",\n  \"to\": { \"kind\": \"wallet\" },\n  \"amount\": 60000000\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/topups"
+          }
+        },
+        {
+          "name": "Withdraw from wallet",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"from\": { \"kind\": \"wallet\" },\n  \"linkedBankId\": \"{{linkedBankId}}\",\n  \"amount\": 100000\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/withdrawals"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Transactions",
+      "item": [
+        {
+          "name": "History of a month",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (body.items && body.items.length > 0) pm.collectionVariables.set('txId', body.items[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/transactions?month=2026-11",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "transactions"
+              ],
+              "query": [
+                {
+                  "key": "month",
+                  "value": "2026-11",
+                  "description": "YYYY-MM; bỏ trống = tháng hiện tại"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get a transaction",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/transactions/{{txId}}"
+          }
+        },
+        {
+          "name": "Search transactions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/transactions/search?q=chuyen%20tien&limit=50"
+          }
+        },
+        {
+          "name": "Request refund / cancellation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Hàng bị lỗi\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/transactions/{{txId}}/refund-request"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Transfers",
+      "description": "Set {{recipientAccountNo}} to the phone number of another registered user.",
+      "item": [
+        {
+          "name": "Transfer wallet → user",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"from\": {\n    \"kind\": \"wallet\"\n  },\n  \"to\": {\n    \"kind\": \"user\",\n    \"accountNo\": \"{{recipientAccountNo}}\"\n  },\n  \"amount\": 100000,\n  \"note\": \"Trả tiền ăn\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/transfers"
+          }
+        },
+        {
+          "name": "Transfer savings jar → user",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"from\": {\n    \"kind\": \"jar\",\n    \"id\": \"{{jarId}}\"\n  },\n  \"to\": {\n    \"kind\": \"user\",\n    \"accountNo\": \"{{recipientAccountNo}}\"\n  },\n  \"amount\": 50000\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/transfers"
+          }
+        },
+        {
+          "name": "Transfer linked card → user",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"from\": {\n    \"kind\": \"bank\",\n    \"linkedBankId\": \"{{linkedBankId}}\"\n  },\n  \"to\": {\n    \"kind\": \"user\",\n    \"accountNo\": \"{{recipientAccountNo}}\"\n  },\n  \"amount\": 200000\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/transfers"
+          }
+        },
+        {
+          "name": "Transfer wallet → bank account",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"from\": {\n    \"kind\": \"wallet\"\n  },\n  \"to\": {\n    \"kind\": \"bank\",\n    \"bankBin\": \"970418\",\n    \"bankShortName\": \"BIDV\",\n    \"accountNumber\": \"1234567890123\",\n    \"holderName\": \"Tran Thi B\"\n  },\n  \"amount\": 150000\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/transfers"
+          }
+        },
+        {
+          "name": "Transfer to bank above limit (60.000.000 → failed)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"from\": {\n    \"kind\": \"bank\",\n    \"linkedBankId\": \"{{linkedBankId}}\"\n  },\n  \"to\": {\n    \"kind\": \"bank\",\n    \"bankBin\": \"970418\",\n    \"bankShortName\": \"BIDV\",\n    \"accountNumber\": \"1234567890123\",\n    \"holderName\": \"Tran Thi B\"\n  },\n  \"amount\": 60000000\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/transfers"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Notifications",
+      "item": [
+        {
+          "name": "List my notifications",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const items = pm.response.json().items || [];",
+                  "if (items.length) pm.collectionVariables.set('notificationId', items[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/notifications?limit=50"
+          }
+        },
+        {
+          "name": "Mark one read",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/notifications/{{notificationId}}/read"
+          }
+        },
+        {
+          "name": "Mark all read",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/notifications/read-all"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Receipts",
+      "description": "Set {{receiptImageBase64}} to the base64 of a real receipt photo (JPEG, ≤ 4 MB; e.g. PowerShell: [Convert]::ToBase64String([IO.File]::ReadAllBytes(\"receipt.jpg\"))). Scans are limited to one every 5 s and 30 per day per user. Free Gemini tier: Google may use the images — use sample receipts.",
+      "item": [
+        {
+          "name": "Scan a receipt photo (writes nothing)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"imageBase64\": \"{{receiptImageBase64}}\",\n  \"mimeType\": \"image/jpeg\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/receipts/scan"
+          }
+        },
+        {
+          "name": "Save a reviewed receipt (expense + receipt)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (body.receipt) pm.collectionVariables.set('receiptId', body.receipt.id);",
+                  "if (body.transaction) pm.collectionVariables.set('txId', body.transaction.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jarId\": \"{{jarId}}\",\n  \"merchant\": \"Highlands Coffee\",\n  \"purchasedAt\": \"2026-11-20\",\n  \"total\": 95000,\n  \"subtotal\": 105000,\n  \"discount\": 10000,\n  \"items\": [\n    {\n      \"name\": \"Phin Sữa Đá\",\n      \"qty\": 2,\n      \"unitPrice\": 35000,\n      \"amount\": 70000\n    },\n    {\n      \"name\": \"Bánh mì que\",\n      \"qty\": 1,\n      \"unitPrice\": 35000,\n      \"amount\": 35000\n    }\n  ],\n  \"category\": \"food\",\n  \"note\": \"Họp nhóm\",\n  \"ocrSource\": \"manual\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/receipts"
+          }
+        },
+        {
+          "name": "Receipts of a month",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/receipts?month=2026-11"
+          }
+        },
+        {
+          "name": "Receipts of a month, one category",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/receipts?month=2026-11&category=food"
+          }
+        },
+        {
+          "name": "Get a receipt (with image)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/receipts/{{receiptId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Phone top-ups",
+      "description": "Simulated carrier: numbers ending in 0000 are refused (status failed, no money moves).",
+      "item": [
+        {
+          "name": "Top up from wallet",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (body.id) pm.collectionVariables.set('txId', body.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"0987654321\",\n  \"amount\": 50000,\n  \"from\": {\n    \"kind\": \"wallet\"\n  }\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/phone-topups"
+          }
+        },
+        {
+          "name": "Top up from a jar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (body.id) pm.collectionVariables.set('txId', body.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"0912345678\",\n  \"amount\": 100000,\n  \"from\": {\n    \"kind\": \"jar\",\n    \"id\": \"{{jarId}}\"\n  }\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/phone-topups"
+          }
+        },
+        {
+          "name": "Top up refused by the carrier (…0000 → failed)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"0987650000\",\n  \"amount\": 20000,\n  \"from\": {\n    \"kind\": \"wallet\"\n  }\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/phone-topups"
+          }
+        }
+      ]
+    }
+  ]
+}
