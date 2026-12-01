@@ -21,6 +21,8 @@ void main() {
       'jar_name_taken',
       'jar_not_empty',
       'jar_not_found',
+      'plan_percent_not_100',
+      'plan_not_found',
       'same_source_target',
       'insufficient_balance',
     ]) {

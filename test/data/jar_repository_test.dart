@@ -209,4 +209,33 @@ void main() {
       expect(const WalletEndpoint().toMap(), {'kind': 'wallet'});
     });
   });
+
+  test(
+    'sweep calls POST /jars/sweep with the ids and parses the result',
+    () async {
+      when(() => api.post('/jars/sweep', body: any(named: 'body'))).thenAnswer(
+        (_) async => {
+          'total': 850001,
+          'items': [
+            {'jarId': 'jar-1', 'jarName': 'Thiết yếu', 'amount': 600000},
+            {'jarId': 'jar-2', 'jarName': 'Du lịch', 'amount': 250001},
+          ],
+          'transactions': [txJson],
+        },
+      );
+      final result = await repo.sweep(['jar-1', 'jar-2']);
+      verify(
+        () => api.post(
+          '/jars/sweep',
+          body: {
+            'jarIds': ['jar-1', 'jar-2'],
+          },
+        ),
+      ).called(1);
+      expect(result.total, 850001);
+      expect(result.items.map((i) => i.amount), [600000, 250001]);
+      expect(result.items.first.jarName, 'Thiết yếu');
+      expect(result.transactions, hasLength(1));
+    },
+  );
 }

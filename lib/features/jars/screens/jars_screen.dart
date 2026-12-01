@@ -14,6 +14,8 @@ import '../../../shared/widgets/jar_tile.dart';
 import '../../../shared/widgets/snack.dart';
 import '../providers.dart';
 import '../widgets/jar_form_sheet.dart';
+import '../widgets/jar_sheet.dart';
+import '../widgets/sweep_sheet.dart';
 import '../widgets/jars_pie_chart.dart';
 
 /// "Quản lý hũ": allocation chart, jar list, add / edit / delete, transfer.
@@ -25,12 +27,40 @@ class JarsScreen extends ConsumerWidget {
     if (message != null && context.mounted) showSnack(context, message);
   }
 
+  Future<void> _openJar(BuildContext context, Jar jar) async {
+    final message = await showJarSheet(context, jar);
+    if (message != null && context.mounted) showSnack(context, message);
+  }
+
+  Future<void> _openSweep(BuildContext context) async {
+    final message = await showSweepSheet(context);
+    if (message != null && context.mounted) showSnack(context, message);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final jars = ref.watch(jarsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text(S.tabJars)),
+      appBar: AppBar(
+        title: const Text(S.tabJars),
+        actions: [
+          PopupMenuButton<String>(
+            key: const ValueKey('jars-menu'),
+            tooltip: S.moreOptions,
+            onSelected: (value) {
+              if (value == 'sweep') _openSweep(context);
+            },
+            itemBuilder: (context) => const [
+              PopupMenuItem(
+                key: ValueKey('menu-sweep'),
+                value: 'sweep',
+                child: Text(S.sweepTitle),
+              ),
+            ],
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _openForm(context),
         icon: const Icon(Icons.add),
@@ -41,7 +71,7 @@ class JarsScreen extends ConsumerWidget {
           onRefresh: () => ref.read(jarsProvider.notifier).refresh(),
           child: _JarsList(
             jars: list,
-            onTapJar: (jar) => _openForm(context, jar: jar),
+            onTapJar: (jar) => _openJar(context, jar),
           ),
         ),
         error: (error, _) => _ErrorView(
@@ -102,6 +132,13 @@ class _JarsList extends StatelessWidget {
           onPressed: () => context.push(Routes.jarTransfer),
           icon: const Icon(Icons.compare_arrows),
           label: const Text(S.actionJarTransfer),
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          key: const ValueKey('open-plan'),
+          onPressed: () => context.push(Routes.plan),
+          icon: const Icon(Icons.event_note_outlined),
+          label: const Text(S.planTitle),
         ),
         const SizedBox(height: 12),
         if (jars.isEmpty)

@@ -132,11 +132,27 @@ class NotificationTile extends StatelessWidget {
           : scheme.primaryContainer.withValues(alpha: 0.35),
       child: ListTile(
         onTap: onTap,
-        leading: CircleAvatar(
-          child: Icon(
-            n.read ? Icons.notifications_none : Icons.notifications_active,
-          ),
-        ),
+        leading: n.isBudgetAlert
+            ? CircleAvatar(
+                backgroundColor:
+                    (n.type == 'budgetExceeded'
+                            ? colors.danger
+                            : colors.warning)
+                        .withValues(alpha: 0.18),
+                child: Icon(
+                  Icons.warning_amber_rounded,
+                  color: n.type == 'budgetExceeded'
+                      ? colors.danger
+                      : colors.warning,
+                ),
+              )
+            : CircleAvatar(
+                child: Icon(
+                  n.read
+                      ? Icons.notifications_none
+                      : Icons.notifications_active,
+                ),
+              ),
         title: Text(
           n.title,
           style: theme.textTheme.titleSmall?.copyWith(

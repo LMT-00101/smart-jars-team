@@ -106,7 +106,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
     Widget section(String title) => Padding(
       padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
-      child: Text(title, style: theme.textTheme.titleMedium),
+      child: Text(
+        title,
+        style: theme.textTheme.titleSmall?.copyWith(
+          color: theme.colorScheme.primary,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
     );
     Widget tile(
       IconData icon,
@@ -233,6 +239,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               for (final skin in AppSkin.values)
                 ButtonSegment(value: skin, label: Text(skin.label)),
             ],
+            showSelectedIcon: false,
             selected: {appearance.skin},
             onSelectionChanged: (s) => controller.setSkin(s.first),
           ),
@@ -247,6 +254,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   label: Text(SettingsScreen.textSizeLabels[scale] ?? '$scale'),
                 ),
             ],
+            showSelectedIcon: false,
             selected: {appearance.textScale},
             onSelectionChanged: (s) => controller.setTextScale(s.first),
           ),

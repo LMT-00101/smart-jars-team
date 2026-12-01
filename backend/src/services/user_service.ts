@@ -44,6 +44,12 @@ export const DEFAULT_JARS: readonly DefaultJar[] = [
   { name: 'Đầu tư', icon: 'invest', color: '#EF6C00', isSavings: true },
 ];
 
+/**
+ * Default monthly plan (6-jar method), in the order of `DEFAULT_JARS`:
+ * Thiết yếu 55, Khẩn cấp 10, Du lịch 10, Mua sắm 10, Học tập 10, Đầu tư 5 (total 100).
+ */
+export const DEFAULT_PLAN_PERCENTS: readonly number[] = [55, 10, 10, 10, 10, 5];
+
 export interface UserProfile {
   uid: string;
   displayName: string;

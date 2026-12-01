@@ -12,6 +12,7 @@ import {
 } from '../services/jar_service';
 import { jarTransferSchema, transferBetweenJars } from '../services/jar_transfer_service';
 import { docIdSchema } from '../services/ledger';
+import { sweepJars, sweepSchema } from '../services/sweep_service';
 
 export function createJarsRouter(deps: AppDeps): Router {
   const router = Router();
@@ -30,6 +31,12 @@ export function createJarsRouter(deps: AppDeps): Router {
     const { uid } = currentUser(req);
     const input = parse(jarTransferSchema, req.body);
     res.status(201).json(await transferBetweenJars(uid, input, deps.clock()));
+  });
+
+  router.post('/jars/sweep', async (req, res) => {
+    const { uid } = currentUser(req);
+    const input = parse(sweepSchema, req.body);
+    res.status(201).json(await sweepJars(uid, input, deps.clock()));
   });
 
   router.patch('/jars/:id', async (req, res) => {

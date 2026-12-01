@@ -15,6 +15,10 @@ export const transactionsCol = (uid: string) => userDoc(uid).collection('transac
 export const notificationsCol = (uid: string) => userDoc(uid).collection('notifications');
 export const linkedBanksCol = (uid: string) => userDoc(uid).collection('linkedBanks');
 export const receiptsCol = (uid: string) => userDoc(uid).collection('receipts');
+/** Monthly spending limit per jar; the document id is the jar id. */
+export const budgetsCol = (uid: string) => userDoc(uid).collection('budgets');
+/** The monthly plan (income + percent per jar): `users/{uid}/plan/current`. */
+export const planDoc = (uid: string) => userDoc(uid).collection('plan').doc('current');
 
 /** Firestore auto-ids are 20 alphanumerics; this also rejects `/` so ids cannot escape the collection. */
 export const docIdSchema = z.string().regex(/^[A-Za-z0-9_-]{1,128}$/, 'Invalid id');
@@ -125,6 +129,24 @@ export function writeTransactionAndNotification(
   record: NewTransaction,
   notification: NewNotification,
 ): TransactionDto {
+  const transaction = writeTransaction(tx, uid, now, record);
+  tx.create(notificationsCol(uid).doc(), {
+    title: notification.title,
+    body: notification.body,
+    read: false,
+    createdAt: Timestamp.fromDate(now),
+    txId: transaction.id,
+  });
+  return transaction;
+}
+
+/** Inside a Firestore transaction: creates only `users/{uid}/transactions/{id}` (no notification). */
+export function writeTransaction(
+  tx: FirestoreTx,
+  uid: string,
+  now: Date,
+  record: NewTransaction,
+): TransactionDto {
   const txRef = transactionsCol(uid).doc();
   const data = {
     code: generateTxCode(now),
@@ -143,13 +165,6 @@ export function writeTransactionAndNotification(
     order: record.order ?? null,
   };
   tx.create(txRef, data);
-  tx.create(notificationsCol(uid).doc(), {
-    title: notification.title,
-    body: notification.body,
-    read: false,
-    createdAt: Timestamp.fromDate(now),
-    txId: txRef.id,
-  });
   return toTransaction(txRef.id, data);
 }
 

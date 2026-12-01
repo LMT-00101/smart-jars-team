@@ -23,7 +23,17 @@ class HistoryScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final history = ref.watch(historyProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text(S.tabHistory)),
+      appBar: AppBar(
+        title: const Text(S.tabHistory),
+        actions: [
+          IconButton(
+            key: const ValueKey('open-stats'),
+            tooltip: S.statsTitle,
+            icon: const Icon(Icons.bar_chart),
+            onPressed: () => context.push(Routes.stats),
+          ),
+        ],
+      ),
       body: RefreshIndicator(
         onRefresh: () => ref.read(historyProvider.notifier).refresh(),
         child: switch (history) {
@@ -67,7 +77,13 @@ class _HistoryList extends StatelessWidget {
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
-          child: Text(S.recentTransactions, style: theme.textTheme.titleMedium),
+          child: Text(
+            S.recentTransactions,
+            style: theme.textTheme.titleSmall?.copyWith(
+              color: theme.colorScheme.primary,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
         ),
         if (history.items.isEmpty)
           const Padding(

@@ -126,11 +126,93 @@ abstract final class S {
   static const deleteJar = 'Xóa hũ';
   static String deleteJarConfirm(String name) =>
       'Xóa hũ "$name"? Chỉ xóa được hũ không còn tiền.';
+  // Jar sheet (Phase 8c)
+  static const jarTabTransfer = 'Chuyển tiền';
+  static const moveIn = 'Nạp vào hũ';
+  static const moveOut = 'Rút ra';
+  static const moveFromLabel = 'Nguồn tiền';
+  static const moveToLabel = 'Nhận tiền vào';
+  static const allAmount = 'Tất cả';
+  static const moveButton = 'Chuyển';
+  static String movedDone(String money) => 'Đã chuyển $money.';
+  static const moreOptions = 'Tùy chọn khác';
+  static const sweepTitle = 'Gom tiền về Ví';
+  static const sweepHint = 'Chọn các hũ để chuyển toàn bộ số dư về Ví.';
+  static String sweepToWallet(String money) => 'Về Ví $money';
+  static String sweepButton(int count) => 'Gom $count hũ về Ví';
+  static String sweepConfirm(int count, String money) =>
+      'Chuyển $money từ $count hũ về Ví?';
+  static String sweepDone(String money, int count) =>
+      'Đã gom $money từ $count hũ về Ví.';
   static const jarSaved = 'Đã lưu hũ.';
   static const jarDeleted = 'Đã xóa hũ.';
   static const jarNameRequired = 'Vui lòng nhập tên hũ';
   static const jarNameTooLong = 'Tên hũ tối đa 30 ký tự';
   static const loadFailed = 'Không tải được dữ liệu.';
+
+  // Statistics (Phase 8b)
+  static const statsTitle = 'Thống kê';
+  static const statsIncome = 'Thu';
+  static const statsExpense = 'Chi';
+  static const statsMonthlyTitle = 'Thu chi theo tháng';
+  static const statsByJarTitle = 'Chi theo hũ';
+  static const statsEmptyMonth = 'Chưa có khoản chi nào trong tháng này';
+  static String shortMonth(int month) => 'T$month';
+  static String homeMonth(int month) => 'Tháng $month';
+  static const statsLinkedCards = 'Thẻ liên kết';
+  static String spentOfIncome(int percent) => 'Đã chi $percent% thu nhập';
+  static String topSpender(String label) => 'Chi nhiều nhất: $label';
+
+  // Monthly plan (Kế hoạch tháng)
+  static const planTitle = 'Kế hoạch tháng';
+  static const planEditTitle = 'Sửa kế hoạch';
+  static String planMonth(int month, int year) => 'Tháng $month/$year';
+  static const planIntroTitle = 'Chia tiền theo 6 hũ';
+  static const planIntroBody =
+      'Mỗi tháng, chia thu nhập vào các hũ theo tỷ lệ: 55% chi tiêu thiết yếu '
+      'và 45% cho các mục tiêu còn lại. Bạn có thể chỉnh tỷ lệ theo ý mình.';
+  static const planCreate = 'Lập kế hoạch';
+  static const planExpectedIncome = 'Thu nhập dự kiến';
+  static const planSpendingSection = 'Hũ chi tiêu';
+  static const planSavingsSection = 'Hũ tiết kiệm';
+  static const planSpentOfPlanned = 'Đã chi / dự kiến chi';
+  static const planRemainingToSpend = 'Còn được chi';
+  static String planRemaining(String amount) => 'Còn được chi $amount';
+  static String planOver(String amount) => 'Vượt $amount';
+  static const planOverLabel = 'Vượt kế hoạch chi';
+  static const planStatusWarning = 'Sắp hết kế hoạch chi';
+  static const planStatusExceeded = 'Đã vượt kế hoạch chi';
+  static String planUsedOf(String used, String planned, String percent) =>
+      'Đã chi $used / $planned ($percent)';
+  static String planSavedOf(String saved, String planned) =>
+      'Đã để dành $saved / $planned tháng này';
+  static String planUnassigned(int percent) => 'Còn $percent% chưa chia';
+  static const planUnassignedHint =
+      'Tổng tỷ lệ chưa đủ 100%. Hãy sửa kế hoạch để chia tiền vào hũ.';
+  static const planEditButton = 'Sửa kế hoạch';
+  static const planDistributeButton = 'Chia tiền vào hũ';
+  static const planNoTrackedJars = 'Chưa có hũ nào được chia tỷ lệ.';
+  static const planIncomeLabel = 'Thu nhập dự kiến mỗi tháng';
+  static const planIncomeRequired = 'Vui lòng nhập thu nhập lớn hơn 0';
+  static const planJarsHeader = 'Tỷ lệ cho từng hũ';
+  static String planAssigned(int percent) => 'Đã chia $percent%';
+  static const planUseDefaults = 'Dùng tỷ lệ 6 hũ';
+  static const planSave = 'Lưu kế hoạch';
+  static const planSaved = 'Đã lưu kế hoạch.';
+  static const planPercentHint = '%';
+  static const planDecrease = 'Giảm 1%';
+  static const planIncrease = 'Tăng 1%';
+  static const planPercentMustBe100 = 'Tổng tỷ lệ phải bằng 100%.';
+  static const distributeTitle = 'Chia tiền vào hũ';
+  static const distributeWalletBalance = 'Số dư Ví';
+  static const distributeAmountLabel = 'Số tiền chia';
+  static const distributePreview = 'Mỗi hũ nhận';
+  static const distributeConfirm = 'Chia tiền';
+  static const distributeOverWallet = 'Số dư Ví không đủ.';
+  static const distributeNeedAmount = 'Vui lòng nhập số tiền cần chia';
+  static const distributeDone = 'Đã chia tiền vào hũ';
+  static const distributeNote = 'Chia thu nhập theo kế hoạch';
+  static String distributeTotal(int jars) => 'Tổng chia vào $jars hũ';
 
   // Amount
   static const amount = 'Số tiền';
@@ -587,7 +669,10 @@ abstract final class S {
       'jar_name_taken' => 'Đã có hũ trùng tên. Vui lòng chọn tên khác.',
       'jar_not_empty' =>
         'Hũ vẫn còn tiền. Hãy chuyển hết tiền ra trước khi xóa.',
+      'nothing_to_sweep' => 'Các hũ đã chọn không còn tiền để gom.',
       'jar_not_found' => 'Không tìm thấy hũ. Vui lòng tải lại.',
+      'plan_percent_not_100' => 'Tổng tỷ lệ các hũ phải bằng 100%.',
+      'plan_not_found' => 'Bạn chưa lập kế hoạch tháng.',
       'same_source_target' => 'Nguồn và đích phải khác nhau.',
       'bank_already_linked' => 'Tài khoản/thẻ này đã được liên kết.',
       'linked_bank_limit' => 'Bạn chỉ được liên kết tối đa 10 tài khoản/thẻ.',

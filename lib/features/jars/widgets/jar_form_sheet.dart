@@ -24,16 +24,53 @@ Future<String?> showJarFormSheet(BuildContext context, {Jar? jar}) =>
       builder: (context) => JarFormSheet(jar: jar),
     );
 
-class JarFormSheet extends ConsumerStatefulWidget {
+/// The "add jar" sheet (editing lives in the jar sheet, see `jar_sheet.dart`).
+class JarFormSheet extends StatelessWidget {
   const JarFormSheet({super.key, this.jar});
 
   final Jar? jar;
 
   @override
-  ConsumerState<JarFormSheet> createState() => _JarFormSheetState();
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+          child: JarForm(
+            jar: jar,
+            onDone: (message) => Navigator.of(context).pop(message),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
-class _JarFormSheetState extends ConsumerState<JarFormSheet> {
+/// The add (no [jar]) / edit form of a jar: name, icon, colour, savings
+/// switch, save and (when editing) delete. The ONLY place that edits a jar;
+/// the caller provides the scrolling and the surrounding sheet.
+class JarForm extends ConsumerStatefulWidget {
+  const JarForm({
+    super.key,
+    this.jar,
+    required this.onDone,
+    this.showHeader = true,
+  });
+
+  final Jar? jar;
+
+  /// Called with the message to show once saved / deleted.
+  final ValueChanged<String> onDone;
+
+  /// Shows the avatar + title row (hidden when the jar sheet has its own).
+  final bool showHeader;
+
+  @override
+  ConsumerState<JarForm> createState() => _JarFormState();
+}
+
+class _JarFormState extends ConsumerState<JarForm> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _name;
   late String _icon;
@@ -67,7 +104,7 @@ class _JarFormSheetState extends ConsumerState<JarFormSheet> {
     });
     try {
       await action();
-      if (mounted) Navigator.of(context).pop(doneMessage);
+      if (mounted) widget.onDone(doneMessage);
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -124,108 +161,94 @@ class _JarFormSheetState extends ConsumerState<JarFormSheet> {
     final colors = JarsColors.of(context);
     final selected = jarColor(_color);
 
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
+    return Form(
+      key: _formKey,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (widget.showHeader) ...[
+            Row(
               children: [
-                Row(
-                  children: [
-                    JarAvatar(icon: _icon, color: _color),
-                    const SizedBox(width: 12),
-                    Text(
-                      _isEdit ? S.editJar : S.addJar,
-                      style: theme.textTheme.titleLarge,
-                    ),
-                  ],
+                JarAvatar(icon: _icon, color: _color),
+                const SizedBox(width: 12),
+                Text(
+                  _isEdit ? S.editJar : S.addJar,
+                  style: theme.textTheme.titleLarge,
                 ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: _name,
-                  enabled: !_busy,
-                  maxLength: Validators.maxJarNameLength,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(labelText: S.jarName),
-                  validator: Validators.jarName,
-                ),
-                const SizedBox(height: 8),
-                Text(S.jarIcon, style: theme.textTheme.titleSmall),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final key in jarIconKeys)
-                      ChoiceChip(
-                        label: Icon(
-                          jarIconData(key),
-                          color: key == _icon ? selected : null,
-                        ),
-                        showCheckmark: false,
-                        selected: key == _icon,
-                        onSelected: _busy
-                            ? null
-                            : (_) => setState(() => _icon = key),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Text(S.jarColor, style: theme.textTheme.titleSmall),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: [
-                    for (final hex in jarColorPalette)
-                      _ColorDot(
-                        hex: hex,
-                        selected: hex == _color,
-                        onTap: _busy
-                            ? null
-                            : () => setState(() => _color = hex),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text(S.jarIsSavings),
-                  subtitle: const Text(S.jarIsSavingsHint),
-                  value: _isSavings,
-                  onChanged: _busy
-                      ? null
-                      : (v) => setState(() => _isSavings = v),
-                ),
-                if (_error != null) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    _error!,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: colors.danger,
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 16),
-                PrimaryButton(label: S.save, onPressed: _save, loading: _busy),
-                if (_isEdit) ...[
-                  const SizedBox(height: 8),
-                  TextButton.icon(
-                    style: TextButton.styleFrom(foregroundColor: colors.danger),
-                    onPressed: _busy ? null : _delete,
-                    icon: const Icon(Icons.delete_outline),
-                    label: const Text(S.deleteJar),
-                  ),
-                ],
               ],
             ),
+            const SizedBox(height: 16),
+          ],
+          TextFormField(
+            controller: _name,
+            enabled: !_busy,
+            maxLength: Validators.maxJarNameLength,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: const InputDecoration(labelText: S.jarName),
+            validator: Validators.jarName,
           ),
-        ),
+          const SizedBox(height: 8),
+          Text(S.jarIcon, style: theme.textTheme.titleSmall),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final key in jarIconKeys)
+                ChoiceChip(
+                  label: Icon(
+                    jarIconData(key),
+                    color: key == _icon ? selected : null,
+                  ),
+                  showCheckmark: false,
+                  selected: key == _icon,
+                  onSelected: _busy ? null : (_) => setState(() => _icon = key),
+                ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Text(S.jarColor, style: theme.textTheme.titleSmall),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              for (final hex in jarColorPalette)
+                _ColorDot(
+                  hex: hex,
+                  selected: hex == _color,
+                  onTap: _busy ? null : () => setState(() => _color = hex),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text(S.jarIsSavings),
+            subtitle: const Text(S.jarIsSavingsHint),
+            value: _isSavings,
+            onChanged: _busy ? null : (v) => setState(() => _isSavings = v),
+          ),
+          if (_error != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              _error!,
+              style: theme.textTheme.bodyMedium?.copyWith(color: colors.danger),
+            ),
+          ],
+          const SizedBox(height: 16),
+          PrimaryButton(label: S.save, onPressed: _save, loading: _busy),
+          if (_isEdit) ...[
+            const SizedBox(height: 8),
+            TextButton.icon(
+              style: TextButton.styleFrom(foregroundColor: colors.danger),
+              onPressed: _busy ? null : _delete,
+              icon: const Icon(Icons.delete_outline),
+              label: const Text(S.deleteJar),
+            ),
+          ],
+        ],
       ),
     );
   }

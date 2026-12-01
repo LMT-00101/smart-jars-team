@@ -9,6 +9,7 @@ import type { DocumentReference, DocumentSnapshot } from 'firebase-admin/firesto
 import { z } from 'zod';
 import { db } from '../config/firebase';
 import { BadRequestError, InsufficientBalanceError, NotFoundError } from '../errors';
+import { applyBudgetSpend, readBudgetForSpend } from './budget_service';
 import { carrierOf, TOPUP_AMOUNTS, type Carrier } from './carriers';
 import { userDoc, writeTransactionAndNotification, type TransactionDto } from './ledger';
 import { formatVnd } from './money';
@@ -67,6 +68,10 @@ export async function phoneTopup(
 
   return db.runTransaction(async (tx) => {
     const side = await loadSide(uid, input, (...refs) => tx.getAll(...refs));
+    const budget =
+      result.approved && side.kind === 'jar' && side.id
+        ? await readBudgetForSpend(tx, uid, side.id, side.label, at)
+        : null;
     const service = `Nạp tiền điện thoại ${carrier}`;
     const base = {
       type: 'phoneTopup' as const,
@@ -99,7 +104,7 @@ export async function phoneTopup(
     // The balance may have changed meanwhile: check again inside the transaction.
     if (side.balance < input.amount) throw new InsufficientBalanceError();
     tx.update(side.ref, { [side.field]: side.balance - input.amount });
-    return writeTransactionAndNotification(
+    const done = writeTransactionAndNotification(
       tx,
       uid,
       at,
@@ -109,5 +114,7 @@ export async function phoneTopup(
         body: `Đã nạp ${formatVnd(input.amount)} cho ${input.phone} (${carrier}) từ ${side.phrase}.`,
       },
     );
+    applyBudgetSpend(tx, uid, budget, input.amount, at, done.id);
+    return done;
   });
 }

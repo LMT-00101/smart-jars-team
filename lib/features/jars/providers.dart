@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/models/jar.dart';
 import '../../data/providers.dart';
 import '../auth/providers.dart';
+import '../plan/providers.dart';
+import '../stats/providers.dart';
 import '../history/providers.dart';
 
 /// The user's jars, loaded from `GET /jars`. Reloaded on pull-to-refresh and
@@ -80,6 +82,10 @@ final balanceHiddenProvider = NotifierProvider<BalanceHiddenController, bool>(
 Future<void> reloadBalances(WidgetRef ref) async {
   ref.invalidate(jarsProvider);
   ref.invalidate(historyProvider);
+  ref.invalidate(planProgressProvider);
+  ref.invalidate(planProvider);
+  ref.invalidate(monthlyStatsProvider);
+  ref.invalidate(spendByJarProvider);
   try {
     await ref.read(sessionProvider.notifier).refreshProfile();
   } catch (_) {}

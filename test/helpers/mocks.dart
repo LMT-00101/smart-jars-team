@@ -12,6 +12,7 @@ import 'package:smart_jars/data/models/jar.dart';
 import 'package:smart_jars/data/models/linked_bank.dart';
 import 'package:smart_jars/data/models/money_transaction.dart';
 import 'package:smart_jars/data/models/otp_challenge.dart';
+import 'package:smart_jars/data/models/plan.dart';
 import 'package:smart_jars/data/models/receipt.dart';
 import 'package:smart_jars/data/models/user_profile.dart';
 import 'package:smart_jars/data/repositories/auth_repository.dart';
@@ -22,6 +23,8 @@ import 'package:smart_jars/data/repositories/linked_bank_repository.dart';
 import 'package:smart_jars/data/repositories/notification_repository.dart';
 import 'package:smart_jars/data/repositories/otp_repository.dart';
 import 'package:smart_jars/data/repositories/phone_topup_repository.dart';
+import 'package:smart_jars/data/repositories/plan_repository.dart';
+import 'package:smart_jars/data/repositories/stats_repository.dart';
 import 'package:smart_jars/data/repositories/receipt_repository.dart';
 import 'package:smart_jars/data/repositories/transaction_repository.dart';
 import 'package:smart_jars/data/repositories/transfer_repository.dart';
@@ -192,6 +195,7 @@ AppNotification testNotification(
   String? txId,
   String title = 'Nhận tiền',
   String body = 'Bạn nhận 200.000 đ từ Trần Thị B (0987654321).',
+  String type = 'transaction',
 }) => AppNotification(
   id: id,
   title: title,
@@ -199,6 +203,7 @@ AppNotification testNotification(
   read: read,
   createdAt: DateTime.utc(2026, 11, 22, 3),
   txId: txId,
+  type: type,
 );
 
 final testP2pIn = MoneyTransaction(
@@ -320,3 +325,108 @@ final testReceiptTx = MoneyTransaction(
 );
 
 class MockPhoneTopupRepository extends Mock implements PhoneTopupRepository {}
+
+class MockPlanRepository extends Mock implements PlanRepository {}
+
+class MockStatsRepository extends Mock implements StatsRepository {}
+
+/// The saved plan for [testJars]: 10.000.000 đ, Thiết yếu 60% (spending),
+/// Du lịch 40% (savings).
+const testPlan = Plan(
+  exists: true,
+  income: 10000000,
+  percentTotal: 100,
+  items: [
+    PlanItem(
+      jarId: 'jar-1',
+      jarName: 'Thiết yếu',
+      icon: 'essentials',
+      color: '#2E7D32',
+      isSavings: false,
+      percent: 60,
+      amount: 6000000,
+    ),
+    PlanItem(
+      jarId: 'jar-2',
+      jarName: 'Du lịch',
+      icon: 'travel',
+      color: '#0277BD',
+      isSavings: true,
+      percent: 40,
+      amount: 4000000,
+    ),
+  ],
+);
+
+/// Progress for [testPlan]: Thiết yếu spent 4.800.000 of 6.000.000 (80%).
+const testProgress = PlanProgress(
+  month: '2026-11',
+  hasPlan: true,
+  income: 10000000,
+  percentTotal: 100,
+  totals: PlanTotals(
+    spendingPlanned: 6000000,
+    spendingUsed: 4800000,
+    spendingRemaining: 1200000,
+    savingsPlanned: 4000000,
+    savingsSaved: 1000000,
+  ),
+  items: [
+    PlanProgressItem(
+      jarId: 'jar-1',
+      jarName: 'Thiết yếu',
+      icon: 'essentials',
+      color: '#2E7D32',
+      isSavings: false,
+      percent: 60,
+      planned: 6000000,
+      used: 4800000,
+      remaining: 1200000,
+      usedPercent: 80,
+      status: PlanStatus.warning,
+    ),
+    PlanProgressItem(
+      jarId: 'jar-2',
+      jarName: 'Du lịch',
+      icon: 'travel',
+      color: '#0277BD',
+      isSavings: true,
+      percent: 40,
+      planned: 4000000,
+      saved: 1000000,
+      savedPercent: 25,
+    ),
+  ],
+);
+
+const testNoProgress = PlanProgress(
+  month: '2026-11',
+  hasPlan: false,
+  percentTotal: 0,
+  totals: PlanTotals(),
+  items: [],
+);
+
+/// Defaults the server returns before a plan is saved, for [testJars].
+const testDefaultPlan = Plan(
+  exists: false,
+  percentTotal: 65,
+  items: [
+    PlanItem(
+      jarId: 'jar-1',
+      jarName: 'Thiết yếu',
+      icon: 'essentials',
+      color: '#2E7D32',
+      isSavings: false,
+      percent: 55,
+    ),
+    PlanItem(
+      jarId: 'jar-2',
+      jarName: 'Du lịch',
+      icon: 'travel',
+      color: '#0277BD',
+      isSavings: true,
+      percent: 10,
+    ),
+  ],
+);

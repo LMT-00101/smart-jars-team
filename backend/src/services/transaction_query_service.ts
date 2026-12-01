@@ -58,10 +58,18 @@ async function transactionsIn(uid: string, m: Month): Promise<TransactionDto[]> 
   return snap.docs.map((d) => toTransaction(d.id, d.data()));
 }
 
+/** Whether a transaction counts as spending ("Tổng chi"): successful (or refund-requested) spending types. */
+export const isCountedSpending = (t: { status: TxStatus; type: TxType }) =>
+  COUNTED_STATUSES.includes(t.status) && SPENDING_TYPES.includes(t.type);
+
 export const totalSpent = (items: TransactionDto[]) =>
-  items
-    .filter((t) => COUNTED_STATUSES.includes(t.status) && SPENDING_TYPES.includes(t.type))
-    .reduce((sum, t) => sum + t.amount, 0);
+  items.filter(isCountedSpending).reduce((sum, t) => sum + t.amount, 0);
+
+/** `[start, end)` of a `YYYY-MM` month in Vietnam time. */
+export function monthBounds(month: string): { start: Date; end: Date } {
+  const m = parseMonth(month);
+  return { start: startOf(m), end: startOf(next(m)) };
+}
 
 /** Transactions of one month (default: the current month) with spending totals vs the previous month. */
 export async function listTransactions(uid: string, month: string | undefined, now: Date): Promise<TransactionHistory> {

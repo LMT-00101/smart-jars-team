@@ -79,6 +79,20 @@ export const openApiDocument = {
     },
     { name: 'Expenses' },
     {
+      name: 'Plan',
+      description:
+        'Monthly plan (6-jar method): expected income + a whole percent per jar, total 100, repeating every ' +
+        'month. A spending jar\'s limit = its planned amount (80% / 100% notifications, once per jar per month ' +
+        'for each threshold); a savings jar is tracked as "saved this month". POST /plan/distribute splits money ' +
+        'from the wallet into the jars.',
+    },
+    {
+      name: 'Stats',
+      description:
+        'Charts data. Spending uses exactly the "Tổng chi" rule of the history screen, so the numbers match. ' +
+        'Income = successful top-ups + money received from users (p2pIn). Months are cut at Vietnamese midnight.',
+    },
+    {
       name: 'Linked banks',
       description:
         'Cards / bank accounts linked to the user. Only the last 4 digits of the number are stored (`accountMasked`).',
@@ -579,6 +593,215 @@ export const openApiDocument = {
           read: { type: 'boolean' },
           createdAt: { type: 'string', format: 'date-time', nullable: true },
           txId: { type: 'string', nullable: true },
+          type: {
+            type: 'string',
+            enum: ['transaction', 'budgetWarning', 'budgetExceeded'],
+            description:
+              '`budgetWarning` / `budgetExceeded`: a jar reached 80% / 100% of its monthly spending limit ' +
+              '(sent once per jar per month for each threshold). Older notifications are `transaction`.',
+          },
+        },
+      },
+      PlanItem: {
+        type: 'object',
+        properties: {
+          jarId: { type: 'string' },
+          jarName: { type: 'string', example: 'Thiết yếu' },
+          icon: { type: 'string', example: 'essentials' },
+          color: { type: 'string', example: '#2E7D32' },
+          isSavings: { type: 'boolean' },
+          percent: { type: 'integer', minimum: 0, maximum: 100, example: 55 },
+          amount: {
+            type: 'integer',
+            nullable: true,
+            example: 5500000,
+            description: 'floor(income × percent / 100); leftover dong go to the largest percent. null before a plan is saved.',
+          },
+        },
+      },
+      Plan: {
+        type: 'object',
+        properties: {
+          exists: { type: 'boolean', description: 'false → defaults (55/10/10/10/10/5 by default jar), nothing saved' },
+          income: { type: 'integer', nullable: true, example: 10000000 },
+          percentTotal: { type: 'integer', example: 100, description: '< 100 after a jar was deleted' },
+          items: { type: 'array', description: 'Every jar, in order (also those at 0%)', items: { $ref: '#/components/schemas/PlanItem' } },
+        },
+      },
+      SavePlan: {
+        type: 'object',
+        required: ['income', 'percents'],
+        additionalProperties: false,
+        properties: {
+          income: { type: 'integer', minimum: 1, maximum: MAX_AMOUNT, example: 10000000 },
+          percents: {
+            type: 'object',
+            description: 'Whole percent 0–100 per jar id; jars left out are 0%. The values must add up to 100.',
+            additionalProperties: { type: 'integer', minimum: 0, maximum: 100 },
+            example: { jarIdThietYeu: 55, jarIdKhanCap: 10, jarIdDuLich: 10, jarIdMuaSam: 10, jarIdHocTap: 10, jarIdDauTu: 5 },
+          },
+        },
+      },
+      PlanProgressItem: {
+        type: 'object',
+        description: 'A jar with a percent > 0. Spending jars have used/remaining/usedPercent, savings jars saved/savedPercent.',
+        properties: {
+          jarId: { type: 'string' },
+          jarName: { type: 'string' },
+          icon: { type: 'string' },
+          color: { type: 'string' },
+          kind: { type: 'string', enum: ['spending', 'savings'] },
+          percent: { type: 'integer' },
+          planned: { type: 'integer', example: 5500000 },
+          used: {
+            type: 'integer',
+            nullable: true,
+            example: 4400000,
+            description:
+              'Spent from the jar in the month (successful or refund-requested expense, p2pOut, bankTransfer, ' +
+              'phoneTopup; same rule as "Tổng chi").',
+          },
+          remaining: { type: 'integer', nullable: true, example: 1100000, description: 'planned − used; negative = over the plan' },
+          usedPercent: { type: 'number', nullable: true, example: 80, description: 'used × 100 / planned, 1 decimal' },
+          saved: {
+            type: 'integer',
+            nullable: true,
+            description:
+              'NET saved in the month: money in (jarTransfer / topup to the jar, plan distribution) minus money out ' +
+              '(successful jarTransfer out — also sweeping —, withdraw, p2pOut, bankTransfer, expense, phoneTopup from the jar); never below 0.',
+          },
+          savedPercent: { type: 'number', nullable: true },
+          status: {
+            type: 'string',
+            enum: ['none', 'ok', 'warning', 'exceeded'],
+            description: 'Spending jars: ok < 80%, warning ≥ 80%, exceeded ≥ 100%. Savings jars: none (never warned).',
+          },
+        },
+      },
+      PlanProgress: {
+        type: 'object',
+        properties: {
+          month: { type: 'string', example: '2026-11' },
+          hasPlan: { type: 'boolean' },
+          income: { type: 'integer', nullable: true },
+          percentTotal: { type: 'integer' },
+          totals: {
+            type: 'object',
+            properties: {
+              spendingPlanned: { type: 'integer' },
+              spendingUsed: { type: 'integer' },
+              spendingRemaining: { type: 'integer' },
+              savingsPlanned: { type: 'integer' },
+              savingsSaved: { type: 'integer' },
+            },
+          },
+          items: { type: 'array', items: { $ref: '#/components/schemas/PlanProgressItem' } },
+        },
+      },
+      Distribute: {
+        type: 'object',
+        required: ['amount'],
+        additionalProperties: false,
+        properties: { amount: { type: 'integer', minimum: 1, maximum: MAX_AMOUNT, example: 10000000 } },
+      },
+      Distribution: {
+        type: 'object',
+        properties: {
+          amount: { type: 'integer', example: 10000000 },
+          transactions: {
+            type: 'array',
+            description: 'One internal jarTransfer (wallet → jar) per jar that receives money; not counted as spending.',
+            items: { $ref: '#/components/schemas/Transaction' },
+          },
+          items: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: { jarId: { type: 'string' }, jarName: { type: 'string' }, amount: { type: 'integer' } },
+            },
+          },
+        },
+      },
+      MonthlyStats: {
+        type: 'object',
+        properties: {
+          months: {
+            type: 'array',
+            description: 'Oldest first; the last one is the current month. Months without activity are 0.',
+            items: {
+              type: 'object',
+              properties: {
+                month: { type: 'string', example: '2026-11' },
+                income: { type: 'integer', example: 5300000 },
+                expense: { type: 'integer', example: 1300000, description: '"Tổng chi" of the month' },
+              },
+            },
+          },
+        },
+      },
+      SpendByJar: {
+        type: 'object',
+        properties: {
+          month: { type: 'string', example: '2026-11' },
+          total: { type: 'integer', example: 1300000, description: 'Equals "Tổng chi" of the month' },
+          items: {
+            type: 'array',
+            description: 'Biggest first; only sources with spending.',
+            items: {
+              type: 'object',
+              properties: {
+                kind: {
+                  type: 'string',
+                  enum: ['jar', 'wallet', 'card'],
+                  description: 'jar = spent from a jar; wallet = from the wallet; card = from a linked card / bank',
+                },
+                id: { type: 'string', nullable: true, description: 'Jar id (null for wallet / card)' },
+                label: {
+                  type: 'string',
+                  example: 'Thiết yếu',
+                  description: 'Current jar name; a deleted jar keeps the label of its transactions',
+                },
+                color: { type: 'string', nullable: true, example: '#4CAF50', description: 'Jar colour; null for wallet / card' },
+                icon: { type: 'string', nullable: true },
+                amount: { type: 'integer', example: 550000 },
+                percent: { type: 'number', example: 42.3, description: 'Share of total, 1 decimal' },
+              },
+            },
+          },
+        },
+      },
+      SweepJars: {
+        type: 'object',
+        required: ['jarIds'],
+        additionalProperties: false,
+        properties: {
+          jarIds: {
+            type: 'array',
+            minItems: 1,
+            maxItems: 20,
+            uniqueItems: true,
+            items: { type: 'string' },
+            description: 'Jars to empty into the wallet (1…20, no repeats)',
+          },
+        },
+      },
+      SweepResult: {
+        type: 'object',
+        properties: {
+          total: { type: 'integer', example: 850001, description: 'Money added to the wallet' },
+          items: {
+            type: 'array',
+            description: 'Only jars that had money (jars with 0 are skipped)',
+            items: {
+              type: 'object',
+              properties: { jarId: { type: 'string' }, jarName: { type: 'string' }, amount: { type: 'integer' } },
+            },
+          },
+          transactions: {
+            type: 'array',
+            description: 'One internal jarTransfer (jar → wallet, note "Gom tiền về Ví") per jar; not counted as spending.',
+            items: { $ref: '#/components/schemas/Transaction' },
+          },
         },
       },
       NotificationList: {
@@ -841,6 +1064,78 @@ export const openApiDocument = {
         },
       },
     },
+    '/api/v1/plan': {
+      get: {
+        tags: ['Plan'],
+        summary: 'The monthly plan (or the 6-jar defaults when none is saved)',
+        security: [{ bearerAuth: [] }],
+        responses: {
+          200: { description: 'OK', content: json('Plan') },
+          401: errorResponse('Unauthorized'),
+          404: errorResponse('user_not_found'),
+        },
+      },
+      put: {
+        tags: ['Plan'],
+        summary: 'Save the monthly plan',
+        description:
+          'Total of the percents must be 100. The plan repeats every month until edited. Re-derives the spending ' +
+          'limits of the jars; the alert flags are re-set to the present state, no notification is sent by this call.',
+        security: [{ bearerAuth: [] }],
+        requestBody: { required: true, content: json('SavePlan') },
+        responses: {
+          200: { description: 'Saved', content: json('Plan') },
+          400: errorResponse('plan_percent_not_100'),
+          401: errorResponse('Unauthorized'),
+          404: errorResponse('jar_not_found (a percent names a jar that is not yours)'),
+          422: errorResponse('validation_error (income 1…MAX_AMOUNT, percents whole 0…100)'),
+        },
+      },
+    },
+    '/api/v1/plan/progress': {
+      get: {
+        tags: ['Plan'],
+        summary: 'Plan vs. reality for a month',
+        description:
+          'Uses the plan as it is now (plans are not versioned). Without a plan: 200 with hasPlan false. ' +
+          'Months are cut at Vietnamese midnight.',
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: 'month',
+            in: 'query',
+            required: false,
+            schema: { type: 'string', pattern: '^\\d{4}-(0[1-9]|1[0-2])$', example: '2026-11' },
+            description: 'YYYY-MM, default: the current month',
+          },
+        ],
+        responses: {
+          200: { description: 'OK', content: json('PlanProgress') },
+          401: errorResponse('Unauthorized'),
+          404: errorResponse('user_not_found'),
+          422: errorResponse('validation_error (bad month)'),
+        },
+      },
+    },
+    '/api/v1/plan/distribute': {
+      post: {
+        tags: ['Plan'],
+        summary: 'Split money from the wallet into the jars by the plan',
+        description:
+          'In ONE Firestore transaction: wallet − amount, each jar + its share (same rounding as the plan), one ' +
+          'jarTransfer per jar and one notification. Not enough money in the wallet → 400 and nothing changes. ' +
+          'The jarTransfers are internal, so "Tổng chi" is not affected.',
+        security: [{ bearerAuth: [] }],
+        requestBody: { required: true, content: json('Distribute') },
+        responses: {
+          201: { description: 'Done', content: json('Distribution') },
+          400: errorResponse('insufficient_balance, plan_percent_not_100 (e.g. after deleting a jar)'),
+          401: errorResponse('Unauthorized'),
+          404: errorResponse('plan_not_found'),
+          422: errorResponse('validation_error'),
+        },
+      },
+    },
     '/api/v1/jars/transfers': {
       post: {
         tags: ['Jars'],
@@ -854,6 +1149,25 @@ export const openApiDocument = {
           401: errorResponse('Unauthorized'),
           404: errorResponse('jar_not_found, user_not_found'),
           422: errorResponse('validation_error'),
+        },
+      },
+    },
+    '/api/v1/jars/sweep': {
+      post: {
+        tags: ['Jars'],
+        summary: 'Sweep the money of several jars into the wallet',
+        description:
+          'In ONE Firestore transaction: wallet + total, each selected jar → 0, one jarTransfer per jar with money and ' +
+          'one summary notification. Jars with a balance of 0 are skipped. A jar that is not yours → 404 and nothing ' +
+          'changes. Not spending: "Tổng chi" and the plan counters are untouched.',
+        security: [{ bearerAuth: [] }],
+        requestBody: { required: true, content: json('SweepJars') },
+        responses: {
+          201: { description: 'Done', content: json('SweepResult') },
+          400: errorResponse('nothing_to_sweep (all selected jars are empty)'),
+          401: errorResponse('Unauthorized'),
+          404: errorResponse('jar_not_found, user_not_found'),
+          422: errorResponse('validation_error (1…20 distinct ids)'),
         },
       },
     },
@@ -967,6 +1281,51 @@ export const openApiDocument = {
         ],
         responses: {
           200: { description: 'OK', content: json('TransactionHistory') },
+          401: errorResponse('Unauthorized'),
+          404: errorResponse('user_not_found'),
+          422: errorResponse('validation_error (bad month)'),
+        },
+      },
+    },
+    '/api/v1/stats/monthly': {
+      get: {
+        tags: ['Stats'],
+        summary: 'Income and spending of the last N months',
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: 'months',
+            in: 'query',
+            required: false,
+            schema: { type: 'integer', minimum: 1, maximum: 12, default: 6 },
+            description: 'How many months, ending with the current one',
+          },
+        ],
+        responses: {
+          200: { description: 'OK', content: json('MonthlyStats') },
+          401: errorResponse('Unauthorized'),
+          404: errorResponse('user_not_found'),
+          422: errorResponse('validation_error (months must be 1…12)'),
+        },
+      },
+    },
+    '/api/v1/stats/by-jar': {
+      get: {
+        tags: ['Stats'],
+        summary: 'Spending of a month by jar / wallet / card',
+        description: '"total" equals totalSpent of GET /transactions?month= for the same month.',
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: 'month',
+            in: 'query',
+            required: false,
+            schema: { type: 'string', pattern: '^\\d{4}-(0[1-9]|1[0-2])$', example: '2026-11' },
+            description: 'YYYY-MM, default: the current month',
+          },
+        ],
+        responses: {
+          200: { description: 'OK', content: json('SpendByJar') },
           401: errorResponse('Unauthorized'),
           404: errorResponse('user_not_found'),
           422: errorResponse('validation_error (bad month)'),

@@ -16,6 +16,7 @@ import {
   TooManyRequestsError,
   ValidationError,
 } from '../errors';
+import { applyBudgetSpend, readBudgetForSpend } from './budget_service';
 import { EXPENSE_CATEGORIES, EXPENSE_CATEGORY_LABELS, type ExpenseCategory } from './expense_service';
 import {
   docIdSchema,
@@ -264,9 +265,10 @@ export async function createReceipt(
 
     const balance = Number(jarSnap.get('balance') ?? 0);
     if (balance < input.total) throw new InsufficientBalanceError();
+    const jarName = String(jarSnap.get('name') ?? '');
+    const budget = await readBudgetForSpend(tx, uid, input.jarId, jarName, spentAt);
     tx.update(jarRef, { balance: balance - input.total });
 
-    const jarName = String(jarSnap.get('name') ?? '');
     const transaction = writeTransactionAndNotification(
       tx,
       uid,
@@ -316,6 +318,7 @@ export async function createReceipt(
       createdAt: Timestamp.fromDate(now),
     };
     tx.create(receiptRef, data);
+    applyBudgetSpend(tx, uid, budget, input.total, now, transaction.id);
     return { receipt: toReceipt(receiptRef.id, data), transaction };
   });
 }

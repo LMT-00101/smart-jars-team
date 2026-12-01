@@ -58,6 +58,9 @@ class ApiClient {
   Future<dynamic> patch(String path, {Object? body}) =>
       _request('PATCH', path, body: body);
 
+  Future<dynamic> put(String path, {Object? body}) =>
+      _request('PUT', path, body: body);
+
   Future<dynamic> delete(String path) => _request('DELETE', path);
 
   /// Calls `GET /health` without a token; completes when the server is up.

@@ -7,6 +7,7 @@ class AppNotification {
     required this.read,
     this.createdAt,
     this.txId,
+    this.type = 'transaction',
   });
 
   factory AppNotification.fromMap(Map<String, dynamic> map) => AppNotification(
@@ -18,6 +19,7 @@ class AppNotification {
         ? null
         : DateTime.parse(map['createdAt'] as String),
     txId: map['txId'] as String?,
+    type: map['type'] as String? ?? 'transaction',
   );
 
   final String id;
@@ -29,6 +31,11 @@ class AppNotification {
   /// Transaction the notification is about.
   final String? txId;
 
+  /// `transaction` (default), `budgetWarning` or `budgetExceeded`.
+  final String type;
+
+  bool get isBudgetAlert => type == 'budgetWarning' || type == 'budgetExceeded';
+
   AppNotification copyWith({bool? read}) => AppNotification(
     id: id,
     title: title,
@@ -36,6 +43,7 @@ class AppNotification {
     read: read ?? this.read,
     createdAt: createdAt,
     txId: txId,
+    type: type,
   );
 
   Map<String, dynamic> toMap() => {
@@ -45,6 +53,7 @@ class AppNotification {
     'read': read,
     'createdAt': createdAt?.toUtc().toIso8601String(),
     'txId': txId,
+    'type': type,
   };
 
   @override
@@ -55,10 +64,11 @@ class AppNotification {
       other.body == body &&
       other.read == read &&
       other.createdAt == createdAt &&
-      other.txId == txId;
+      other.txId == txId &&
+      other.type == type;
 
   @override
-  int get hashCode => Object.hash(id, title, body, read, createdAt, txId);
+  int get hashCode => Object.hash(id, title, body, read, createdAt, txId, type);
 }
 
 /// One page of notifications (newest first) and the total unread count.

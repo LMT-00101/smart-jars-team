@@ -18,10 +18,19 @@ class QuickAction {
 
 /// Grid of round icon buttons with a label underneath.
 class QuickActionGrid extends StatelessWidget {
-  const QuickActionGrid({super.key, required this.actions, this.columns = 3});
+  const QuickActionGrid({
+    super.key,
+    required this.actions,
+    this.columns = 3,
+    this.filled = true,
+  });
 
   final List<QuickAction> actions;
   final int columns;
+
+  /// true: primary circle with white icon and a soft shadow; false: tinted
+  /// primaryContainer circle.
+  final bool filled;
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +42,7 @@ class QuickActionGrid extends StatelessWidget {
             for (final action in actions)
               SizedBox(
                 width: width,
-                child: _QuickActionButton(action: action),
+                child: _QuickActionButton(action: action, filled: filled),
               ),
           ],
         );
@@ -43,9 +52,10 @@ class QuickActionGrid extends StatelessWidget {
 }
 
 class _QuickActionButton extends StatelessWidget {
-  const _QuickActionButton({required this.action});
+  const _QuickActionButton({required this.action, required this.filled});
 
   final QuickAction action;
+  final bool filled;
 
   @override
   Widget build(BuildContext context) {
@@ -58,11 +68,19 @@ class _QuickActionButton extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
         child: Column(
           children: [
-            CircleAvatar(
-              radius: 24,
-              backgroundColor: scheme.primaryContainer,
-              foregroundColor: scheme.onPrimaryContainer,
-              child: Icon(action.icon),
+            Material(
+              color: filled ? scheme.primary : scheme.primaryContainer,
+              elevation: filled ? 2 : 0,
+              shadowColor: Colors.black,
+              shape: const CircleBorder(),
+              child: SizedBox(
+                width: 48,
+                height: 48,
+                child: Icon(
+                  action.icon,
+                  color: filled ? scheme.onPrimary : scheme.onPrimaryContainer,
+                ),
+              ),
             ),
             const SizedBox(height: 6),
             Text(

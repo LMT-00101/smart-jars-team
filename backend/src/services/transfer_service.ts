@@ -12,6 +12,7 @@ import { db } from '../config/firebase';
 import { BadRequestError, NotFoundError } from '../errors';
 import type { BankGateway, BankResult } from './bank_gateway';
 import { checkWithdrawable, REJECT_TEXT } from './bank_transfer_service';
+import { applyBudgetSpend, readBudgetForSpend } from './budget_service';
 import {
   docIdSchema,
   jarsCol,
@@ -196,6 +197,11 @@ export async function transfer(
   return db.runTransaction(async (tx) => {
     const loaded = await load((...refs) => tx.getAll(...refs), uid, input, recipientUid);
     const { source, recipient } = loaded;
+    // Spending limit of the source jar (reads must come before the first write).
+    const budget =
+      result.approved && source.kind === 'money' && source.side.kind === 'jar' && source.side.id
+        ? await readBudgetForSpend(tx, uid, source.side.id, source.side.label, at)
+        : null;
     const amountText = formatVnd(input.amount);
     const from = sourcePhrase(source);
 
@@ -257,6 +263,7 @@ export async function transfer(
       { ...senderRecord, status: 'success' },
       { title: 'Chuyển tiền thành công', body: `Đã chuyển ${amountText} từ ${from} đến ${targetText}.` },
     );
+    applyBudgetSpend(tx, uid, budget, input.amount, at, sent.id);
 
     if (recipient) {
       const sender = `${loaded.senderName} (${loaded.senderAccountNo})`;

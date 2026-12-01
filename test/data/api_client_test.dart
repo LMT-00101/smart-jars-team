@@ -37,6 +37,20 @@ void main() {
   http.Request captured() =>
       verify(() => http_.send(captureAny())).captured.last as http.Request;
 
+  test('PUT sends a JSON body with the token', () async {
+    when(() => http_.send(any()))
+        .thenAnswer((_) async => jsonResponse(200, {'income': 1000000}));
+
+    final result = await client().put('/plan', body: {'income': 1000000});
+
+    expect(result, {'income': 1000000});
+    final req = captured();
+    expect(req.method, 'PUT');
+    expect(req.url.toString(), 'https://api.test/api/v1/plan');
+    expect(req.body, '{"income":1000000}');
+    expect(req.headers[HttpHeaders.authorizationHeader], 'Bearer tok-1');
+  });
+
   test('default timeout is 70 seconds', () {
     expect(ApiClient.defaultTimeout, const Duration(seconds: 70));
   });

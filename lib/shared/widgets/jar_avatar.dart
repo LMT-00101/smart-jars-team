@@ -24,7 +24,7 @@ IconData jarIconData(String key) => switch (key) {
 /// The jar color is user data (`#RRGGBB` stored on the jar), not a theme color.
 Color jarColor(String hex) => Color(colorFromHex(hex));
 
-/// Round icon of a jar, tinted with the jar's own color.
+/// Round icon of a jar: solid jar color with a white icon.
 class JarAvatar extends StatelessWidget {
   const JarAvatar({super.key, required this.icon, required this.color});
 
@@ -35,8 +35,8 @@ class JarAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = jarColor(color);
     return CircleAvatar(
-      backgroundColor: c.withValues(alpha: 0.15),
-      foregroundColor: c,
+      backgroundColor: c,
+      foregroundColor: Colors.white,
       child: Icon(jarIconData(icon)),
     );
   }

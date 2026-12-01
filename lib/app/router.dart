@@ -6,10 +6,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../data/models/money_transaction.dart';
+import '../data/models/plan.dart';
 import '../features/auth/providers.dart';
 import '../features/expenses/screens/expense_screen.dart';
 import '../features/history/screens/transaction_detail_screen.dart';
 import '../features/jars/screens/jar_transfer_screen.dart';
+import '../features/plan/screens/distribute_result_screen.dart';
+import '../features/plan/screens/plan_edit_screen.dart';
+import '../features/plan/screens/plan_screen.dart';
+import '../features/stats/screens/stats_screen.dart';
 import '../features/linked_banks/screens/link_bank_screen.dart';
 import '../features/linked_banks/screens/linked_banks_screen.dart';
 import '../features/notifications/screens/notifications_screen.dart';
@@ -53,6 +58,12 @@ abstract final class Routes {
   static const history = '/history';
   static const settings = '/settings';
   static const jarTransfer = '/jar-transfer';
+  static const stats = '/stats';
+  static const plan = '/plan';
+  static const planEdit = '/plan/edit';
+
+  /// `extra`: the [Distribution] just made.
+  static const planResult = '/plan/result';
   static const expense = '/expense';
 
   /// `?tab=withdraw` opens the Rút tiền tab.
@@ -164,6 +175,23 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Routes.jarTransfer,
         builder: (context, state) => const JarTransferScreen(),
+      ),
+      GoRoute(
+        path: Routes.stats,
+        builder: (context, state) => const StatsScreen(),
+      ),
+      GoRoute(
+        path: Routes.plan,
+        builder: (context, state) => const PlanScreen(),
+      ),
+      GoRoute(
+        path: Routes.planEdit,
+        builder: (context, state) => const PlanEditScreen(),
+      ),
+      GoRoute(
+        path: Routes.planResult,
+        builder: (context, state) =>
+            DistributeResultScreen(distribution: state.extra! as Distribution),
       ),
       GoRoute(
         path: Routes.expense,

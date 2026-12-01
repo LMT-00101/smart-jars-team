@@ -3,4 +3,4 @@
 library;
 
 const appName = 'Smart Jars';
-const appVersion = '1.0.0';
+const appVersion = '3.0.0';

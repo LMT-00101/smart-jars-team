@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/models/app_notification.dart';
 import '../../data/providers.dart';
 import '../auth/providers.dart';
+import '../plan/providers.dart';
+import '../stats/providers.dart';
 import '../history/providers.dart';
 import '../jars/providers.dart';
 
@@ -119,6 +121,9 @@ class NotificationPoller {
       }
       _ref.invalidate(jarsProvider);
       _ref.invalidate(historyProvider);
+      _ref.invalidate(planProgressProvider);
+      _ref.invalidate(monthlyStatsProvider);
+      _ref.invalidate(spendByJarProvider);
       await _ref.read(sessionProvider.notifier).refreshProfile();
     } catch (_) {
       // Ignored: polling is best effort.

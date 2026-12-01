@@ -13,6 +13,7 @@ import '../../../shared/widgets/user_avatar.dart';
 import '../../auth/providers.dart';
 import '../../jars/providers.dart';
 import '../../notifications/providers.dart';
+import '../../stats/widgets/month_summary_card.dart';
 import '../widgets/quick_action_grid.dart';
 
 /// Home: greeting, wallet balance, shortcuts and the "Chuyển tiền" block.
@@ -138,6 +139,7 @@ class HomeScreen extends ConsumerWidget {
                 onToggleHidden: () =>
                     ref.read(balanceHiddenProvider.notifier).toggle(),
               ),
+              const MonthSummaryCard(),
             ],
             const SizedBox(height: 16),
             QuickActionGrid(actions: quickActions),
@@ -152,10 +154,14 @@ class HomeScreen extends ConsumerWidget {
                       padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
                       child: Text(
                         S.transferSection,
-                        style: theme.textTheme.titleMedium,
+                        style: _sectionStyle(theme),
                       ),
                     ),
-                    QuickActionGrid(actions: transferActions, columns: 4),
+                    QuickActionGrid(
+                      actions: transferActions,
+                      columns: 4,
+                      filled: false,
+                    ),
                   ],
                 ),
               ),
@@ -166,3 +172,7 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 }
+
+/// MD1 subheader: primary color, titleSmall w500.
+TextStyle? _sectionStyle(ThemeData theme) => theme.textTheme.titleSmall
+    ?.copyWith(color: theme.colorScheme.primary, fontWeight: FontWeight.w500);

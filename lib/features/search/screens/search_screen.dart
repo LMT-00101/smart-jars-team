@@ -182,14 +182,18 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           controller: _controller,
           autofocus: true,
           textInputAction: TextInputAction.search,
+          // The MD1 app bar is dark/primary, so the field uses its white text.
+          style: const TextStyle(color: Colors.white),
+          cursorColor: Colors.white,
           decoration: InputDecoration(
             hintText: S.searchHint,
+            hintStyle: const TextStyle(color: Colors.white70),
             border: InputBorder.none,
             filled: false,
             suffixIcon: _controller.text.isEmpty
                 ? null
                 : IconButton(
-                    icon: const Icon(Icons.clear),
+                    icon: const Icon(Icons.clear, color: Colors.white),
                     onPressed: () {
                       _controller.clear();
                       _onChanged('');

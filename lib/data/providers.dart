@@ -12,6 +12,8 @@ import 'repositories/linked_bank_repository.dart';
 import 'repositories/notification_repository.dart';
 import 'repositories/otp_repository.dart';
 import 'repositories/phone_topup_repository.dart';
+import 'repositories/plan_repository.dart';
+import 'repositories/stats_repository.dart';
 import 'repositories/receipt_repository.dart';
 import 'repositories/transaction_repository.dart';
 import 'repositories/transfer_repository.dart';
@@ -63,6 +65,14 @@ final otpRepositoryProvider = Provider<OtpRepository>(
 
 final jarRepositoryProvider = Provider<JarRepository>(
   (ref) => ApiJarRepository(ref.watch(apiClientProvider)),
+);
+
+final statsRepositoryProvider = Provider<StatsRepository>(
+  (ref) => ApiStatsRepository(ref.watch(apiClientProvider)),
+);
+
+final planRepositoryProvider = Provider<PlanRepository>(
+  (ref) => ApiPlanRepository(ref.watch(apiClientProvider)),
 );
 
 final expenseRepositoryProvider = Provider<ExpenseRepository>(

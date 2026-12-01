@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { db } from '../config/firebase';
 import { InsufficientBalanceError, NotFoundError, ValidationError } from '../errors';
+import { applyBudgetSpend, readBudgetForSpend } from './budget_service';
 import {
   docIdSchema,
   jarsCol,
@@ -61,10 +62,11 @@ export async function recordExpense(uid: string, input: ExpenseInput, now: Date)
 
     const balance = Number(jarSnap.get('balance') ?? 0);
     if (balance < input.amount) throw new InsufficientBalanceError();
+    const jarName = String(jarSnap.get('name') ?? '');
+    const budget = await readBudgetForSpend(tx, uid, input.jarId, jarName, spentAt);
     tx.update(jarRef, { balance: balance - input.amount });
 
-    const jarName = String(jarSnap.get('name') ?? '');
-    return writeTransactionAndNotification(
+    const transaction = writeTransactionAndNotification(
       tx,
       uid,
       now,
@@ -85,5 +87,7 @@ export async function recordExpense(uid: string, input: ExpenseInput, now: Date)
         body: `Đã chi ${formatVnd(input.amount)} từ hũ ${jarName} (${categoryLabel}).`,
       },
     );
+    applyBudgetSpend(tx, uid, budget, input.amount, now, transaction.id);
+    return transaction;
   });
 }

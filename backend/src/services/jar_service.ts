@@ -2,7 +2,8 @@ import { Timestamp, type DocumentData } from 'firebase-admin/firestore';
 import { z } from 'zod';
 import { db } from '../config/firebase';
 import { ConflictError, NotFoundError } from '../errors';
-import { jarsCol, userDoc } from './ledger';
+import { budgetsCol, jarsCol, planDoc, userDoc } from './ledger';
+import { prepareSavingsToggle, removeJarFromPlan } from './plan_service';
 import { toIso } from './timestamps';
 
 /** Icon keys the app knows how to draw (the 6 default jars + extras for new jars). */
@@ -119,12 +120,18 @@ export async function updateJar(uid: string, jarId: string, input: UpdateJarInpu
         throw nameTaken();
       }
     }
+    // Turning a jar into / out of savings changes whether it has a spending limit (reads before writes).
+    const syncLimit =
+      input.isSavings !== undefined && input.isSavings !== Boolean(snap.get('isSavings'))
+        ? await prepareSavingsToggle(tx, uid, jarId, input.isSavings)
+        : undefined;
     const changes: Record<string, unknown> = {};
     if (input.name !== undefined) changes.name = input.name;
     if (input.icon !== undefined) changes.icon = input.icon;
     if (input.color !== undefined) changes.color = input.color.toUpperCase();
     if (input.isSavings !== undefined) changes.isSavings = input.isSavings;
     tx.update(ref, changes);
+    syncLimit?.();
     return toJar(jarId, { ...snap.data(), ...changes });
   });
 }
@@ -132,12 +139,15 @@ export async function updateJar(uid: string, jarId: string, input: UpdateJarInpu
 /** Deletes an empty jar; a jar that still holds money → 409 `jar_not_empty`. */
 export async function deleteJar(uid: string, jarId: string): Promise<void> {
   const ref = jarsCol(uid).doc(jarId);
+  const budgetRef = budgetsCol(uid).doc(jarId);
   await db.runTransaction(async (tx) => {
-    const snap = await tx.get(ref);
-    if (!snap.exists) throw jarNotFound();
+    const [snap, budgetSnap, planSnap] = await tx.getAll(ref, budgetRef, planDoc(uid));
+    if (!snap?.exists) throw jarNotFound();
     if (Number(snap.get('balance') ?? 0) !== 0) {
       throw new ConflictError('jar_not_empty', 'Move the money out of this jar before deleting it');
     }
     tx.delete(ref);
+    if (budgetSnap?.exists) tx.delete(budgetRef); // the jar's spending limit goes with it
+    removeJarFromPlan(tx, uid, planSnap, jarId); // and its share of the monthly plan
   });
 }

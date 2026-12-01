@@ -1,5 +1,6 @@
 import '../models/jar.dart';
 import '../models/money_transaction.dart';
+import '../models/sweep_result.dart';
 import '../models/transfer_endpoint.dart';
 import '../services/api_client.dart';
 
@@ -37,6 +38,9 @@ abstract class JarRepository {
     required int amount,
     String? note,
   });
+
+  /// `POST /jars/sweep`: moves the whole balance of each jar to the wallet.
+  Future<SweepResult> sweep(List<String> jarIds);
 }
 
 class ApiJarRepository implements JarRepository {
@@ -114,5 +118,11 @@ class ApiJarRepository implements JarRepository {
       },
     );
     return MoneyTransaction.fromMap(json as Map<String, dynamic>);
+  }
+
+  @override
+  Future<SweepResult> sweep(List<String> jarIds) async {
+    final json = await _api.post('/jars/sweep', body: {'jarIds': jarIds});
+    return SweepResult.fromMap(json as Map<String, dynamic>);
   }
 }

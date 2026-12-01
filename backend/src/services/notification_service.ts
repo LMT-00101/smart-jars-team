@@ -29,6 +29,8 @@ export interface NotificationDto {
   read: boolean;
   createdAt: string | null;
   txId: string | null;
+  /** `transaction` (default, also for older documents), `budgetWarning` or `budgetExceeded`. */
+  type: string;
 }
 
 export interface NotificationList {
@@ -44,6 +46,7 @@ export function toNotification(id: string, data: DocumentData): NotificationDto 
     read: Boolean(data.read),
     createdAt: toIso(data.createdAt),
     txId: (data.txId as string | null | undefined) ?? null,
+    type: (data.type as string | undefined) ?? 'transaction',
   };
 }
 
